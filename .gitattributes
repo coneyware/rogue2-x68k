@@ -1,0 +1,2 @@
+# 原本は文字コードも改行も変えない
+vendor/** -text linguist-vendored
