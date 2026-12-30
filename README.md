@@ -47,7 +47,7 @@ X68000（Human68k）で動く「ローグ・クローン II 日本語版」で�
 
 ## 始め方
 
-1. 下の「ビルド」のとおりに `make` と `make dist` をして、`temp/ROGUE2.ZIP` を作る
+1. [Releases](https://github.com/coneyware/rogue2-x68k/releases) から `ROGUE2.ZIP` をダウンロードする
 2. ZIP を広げてできる `ROGUE2` ディレクトリを、丸ごと X68000 に置く（例: `A:\ROGUE2`）
 3. 起動する
 
@@ -91,6 +91,8 @@ A>A:\ROGUE2\ROGUE2 -seed 1234 -p TARO
 - 30 分キーを押さなかったときの自動の保存
 
 ## ビルド
+
+ビルド済みのものは [Releases](https://github.com/coneyware/rogue2-x68k/releases) にあります。自分でビルドする場合は次のとおりです。
 
 [elf2x68k](https://github.com/yunkya2/elf2x68k)（`m68k-xelf-gcc`）、GNU make、Python 3 を使います。
 
