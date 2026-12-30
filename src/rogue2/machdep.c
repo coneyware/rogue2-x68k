@@ -25,10 +25,21 @@
 #include "init.h"
 #include "vt.h"
 
+#if defined( ROGUE2_LINUX )
+#include <errno.h>
+#include <sys/random.h>
+#include <sys/stat.h>
+#include "linux/tty_linux.h"
+#endif
+
 /* telnet: ゲームのファイル (mesg_J, ROGUE2.SAV など) を置く場所。
  * 実行ファイルと同じ所にする。どのディレクトリーから起動しても同じセーブが見え、
  * シェルのカレントディレクトリーを変えずに済む。 */
 static char home_dir[128];
+#if defined( ROGUE2_LINUX )
+/* Linux では、home_dir はセーブと得点表の場所。mesg_J だけ実行ファイルの隣に置く */
+static char exe_dir[128];
+#endif
 
 /* 漢字の 1 バイト目か */
 int
@@ -38,6 +49,98 @@ md_iskanji(int c)
     return (c >= 0x81 && c <= 0x9f) || (c >= 0xe0 && c <= 0xfc);
 }
 
+#if defined( ROGUE2_LINUX )
+/* 置き場が使えないとき。黙ってほかの所に書かずに、訳を出して終わる */
+static void
+bad_dir(const char *why, const char *dir)
+{
+    vt_puts(why);
+    vt_puts("\n  ");
+    vt_puts(dir);
+    vt_puts("\nセーブの置き場は、環境変数 ROGUE2_HOME で変えられます。\n");
+    md_exit(1);
+}
+
+/* 途中のディレクトリーも作る。dir は '/' で終わる */
+static void
+make_dirs(char *dir)
+{
+    char *p;
+
+    for (p = dir + 1; *p; p++) {
+	if (*p == '/') {
+	    *p = '\0';
+	    if (mkdir(dir, 0777) != 0 && errno != EEXIST && access(dir, F_OK)) {
+		bad_dir("セーブの置き場を作れません。", dir);
+	    }
+	    *p = '/';
+	}
+    }
+    if (access(dir, W_OK | X_OK) != 0) {
+	bad_dir("セーブの置き場に書けません。", dir);
+    }
+}
+
+/* ゲームの中で使う環境変数を、cp932 にしておく */
+static void
+env_to_cp932(void)
+{
+    static const char *const names[] = { "FIGHTER", "USER", NULL };
+    char opt[] = "ROGUEOPT?", *s;
+    const char *p;
+    int i;
+
+    for (i = 0; names[i]; i++) {
+	if ((s = getenv(names[i])) && (s = tty_to_cp932(s))) {
+	    setenv(names[i], s, 1);
+	    free(s);
+	}
+    }
+    for (p = "S123456789"; *p; p++) {
+	opt[8] = *p;
+	if ((s = getenv(opt)) && (s = tty_to_cp932(s))) {
+	    setenv(opt, s, 1);
+	    free(s);
+	}
+    }
+}
+
+void
+md_set_home(const char *argv0)
+{
+    const char *dir = getenv("ROGUE2_HOME"), *sub = "/";
+    char *p;
+    int n;
+
+    (void) argv0;		/* PATH から起動すると名前だけなので使わない */
+    n = readlink("/proc/self/exe", exe_dir, sizeof(exe_dir));
+    if (n < 0 || n >= (int) sizeof(exe_dir)) {
+	vt_puts("rogue2 を置いた場所が分からないか、パスが長すぎます。\n");
+	md_exit(1);
+    }
+    exe_dir[n] = '\0';
+    if ((p = strrchr(exe_dir, '/')) != NULL) {
+	p[1] = '\0';
+    }
+
+    if (dir == NULL || !*dir) {
+	dir = getenv("HOME");
+	sub = "/.rogue2/";
+	if (dir == NULL || !*dir) {
+	    bad_dir("セーブの置き場が決まりません (HOME がありません)。", "");
+	}
+    }
+    if (strlen(dir) + strlen(sub) >= sizeof(home_dir)) {
+	bad_dir("セーブの置き場のパスが長すぎます (126 バイトまで)。", dir);
+    }
+    strcpy(home_dir, dir);
+    strcat(home_dir, sub);
+    make_dirs(home_dir);
+    if (!tty_is_cp932()) {
+	env_to_cp932();
+    }
+}
+#else
 /* md_set_home:
  * argv[0] からディレクトリーの部分 (最後の区切りまで) を取り出す。
  * elf2x68k の argv[0] は、PSP の実行ファイルのパスと名前をつないだもの
@@ -63,14 +166,22 @@ md_set_home(const char *argv0)
 	home_dir[n] = '\0';
     }
 }
+#endif
 
 /* md_path: ゲームのファイルのフルパスを buf (MD_PATH_LEN) に作る */
 char *
 md_path(char *buf, const char *name)
 {
-    int n = strlen(home_dir);
+    const char *dir = home_dir;
+    int n;
 
-    memcpy(buf, home_dir, n);
+#if defined( ROGUE2_LINUX )
+    if (!strcmp(name, "mesg_J")) {
+	dir = exe_dir;
+    }
+#endif
+    n = strlen(dir);
+    memcpy(buf, dir, n);
     strncpy(buf + n, name, MD_PATH_LEN - 1 - n);
     buf[MD_PATH_LEN - 1] = '\0';
     return buf;
@@ -184,6 +295,14 @@ md_malloc(int n)
 int
 md_gseed(void)
 {
+#if defined( ROGUE2_LINUX )
+    unsigned int seed;
+
+    /* 時刻だと、同じ秒に起動したゲームが同じ地図になる */
+    if (getrandom(&seed, sizeof(seed), 0) == sizeof(seed)) {
+	return (int) (seed & 0x7fffffffU);
+    }
+#endif
     return (int)time(NULL);
 }
 

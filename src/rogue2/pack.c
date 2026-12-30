@@ -250,7 +250,12 @@ next_avail_ichar(void)
 void
 wait_for_ack(void)
 {
-    while (rgetchar() != ' ');
+    int ch;
+
+    /* telnet: 空白のほかに Enter でも進む (CR のあとの LF は getch が捨てる) */
+    do {
+	ch = rgetchar();
+    } while (ch != ' ' && ch != '\r' && ch != '\n');
 }
 
 int

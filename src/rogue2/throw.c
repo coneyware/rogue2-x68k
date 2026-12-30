@@ -162,7 +162,7 @@ get_thrown_at_monster(object *obj, short dir, short *row, short *col)
 		mvaddch_rogue(*row, *col, ch);
 	    }
 	    refresh();
-	    vt_step();		/* telnet: 本体では飛ぶ所が見えるように待つ */
+	    vt_step();		/* telnet: 飛ぶ所が見えるように待つ */
 	}
 	orow = *row;
 	ocol = *col;

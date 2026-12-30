@@ -142,7 +142,7 @@ get_missiled_monster(short dir, short *row, short *col)
 		mvaddch_rogue(*row, *col, '*');
 	    }
 	    refresh();
-	    vt_step();		/* telnet: 本体では飛ぶ所が見えるように待つ */
+	    vt_step();		/* telnet: 飛ぶ所が見えるように待つ */
 	}
 	if (dungeon[*row][*col] & MONSTER) {
 	    if (!imitating(*row, *col)) {

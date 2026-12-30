@@ -31,7 +31,7 @@ int vt_dead (void);             /* 0 か、上の理由。一度立ったら終�
 void vt_text_mode (int on);
 void vt_bell (void);
 void vt_sleep (int cs);         /* 1/100 秒単位で待つ。先に refresh した分は送り切る。切断後は待たない。本体では裏に譲りながら待つ */
-void vt_step (void);            /* 飛んでいる物の 1 歩。本体だけ 20〜30 ミリ秒待つ。telnet では何もしない */
+void vt_step (void);            /* 飛んでいる物の 1 歩。refresh した分を見せるために、本体は 20〜30、telnet は 80〜90、Linux は 30〜40 ミリ秒待つ */
 
 #define VT_SIDE_LINES 23        /* 右の欄の行数 */
 int vt_side_lines (void);       /* 右の欄の行数。出していなければ 0 で、入れてあった行も捨てる (古い中身を後で出さないため) */

@@ -64,6 +64,7 @@ static const struct one game[] = {
   { IN ("hQ? ~"), "hQ? ~" },
   { IN ("\x82\xa0q"), "q" },                            /* 日本語は 2 バイトとも捨てる */
   { IN ("\x83Q\x83\\\x95\\\xe0\xfcq"), "q" },           /* 後半が 'Q' や '\' に見える字 */
+  { IN ("\x81\x40q\x81@\x81\x41z"), " q z" },          /* 全角の空白は半角と同じ */
   { IN ("\x81\x5bq\x81[Aq"), "qAq" },                   /* 0x5b は ESC の列の '[' ではない */
   { IN ("\xb1\xb2\x80\xa0\xfd\xffq"), "q" },            /* 半角カナと、文字でないバイト */
   { IN ("\x82\033[A"), "k" },                           /* 前半だけのあとの列は生かす */
@@ -74,6 +75,7 @@ static const struct one game[] = {
 static const struct one text[] = {
   { IN ("ab\177\010"), "ab\010\010" },
   { IN ("\x82\xa0\x83Q\x83\\"), "\x82\xa0\x83Q\x83\\" },
+  { IN ("a\x81\x40z"), "a\x81\x40z" },                /* 文字入力中は全角のまま */
   { IN ("\x81\x5b\x81\x7e\x81\x80\x81\x7ez"), "\x81\x5b\x81\x7e\x81\x80\x81\x7ez" },
   { IN ("\xe0\xfc\xfc\x40"), "\xe0\xfc\xfc\x40" },
   { IN ("\xb1\xb2\xdf"), "\xb1\xb2\xdf" },
@@ -743,9 +745,10 @@ sleep_keeps_keys (void)
   CHECK (fake_now - t <= 1);
 }
 
-/* 飛んでいる物の 1 歩は、telnet では待たず、何も送らず、時計も見ない */
+/* 飛んでいる物の 1 歩。refresh した分を 1 度送り切ってから 80〜90 ミリ秒待つ。refresh していない分は
+   送らず、キーも読まない。切断後は待たない */
 static void
-step_is_nothing (void)
+step_waits (void)
 {
   long t;
   int f, n;
@@ -757,8 +760,15 @@ step_is_nothing (void)
   f = n_flush;
   n = fake_out_len;
   vt_step ();
-  CHECK (fake_now == t && n_flush == f && fake_out_len == n && n_getb == 0);
+  CHECK (fake_now - t >= 9 && fake_now - t <= 11 && n_flush == f + 1 && fake_out_len == n && n_getb == 0);
   CHECK (getch () == 'a');
+  fake_hang_at = fake_now;
+  getch ();
+  CHECK (vt_dead () == VT_HANGUP);
+  t = fake_now;
+  f = n_flush;
+  vt_step ();
+  CHECK (fake_now - t <= 1 && n_flush == f);
 }
 
 static void
@@ -860,7 +870,7 @@ main (void)
   RUN (size_ok);
   RUN (exit_closes);
   RUN (sleep_keeps_keys);
-  RUN (step_is_nothing);
+  RUN (step_waits);
   RUN (bell);
   RUN (puts_text);
   return finish ("t_key");
