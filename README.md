@@ -35,8 +35,7 @@ X68000（Human68k）で動く「ローグ・クローン II 日本語版」で�
 - 元の版の不具合をいくつか直した
 
 > [!NOTE]
-> ソースには telnet の端末から遊ぶための機能も入っていますが、**専用の telnetd（端末ドライバ TST と rexteld）が必要で、これはまだ公開していません**。ほかの telnetd では動きません。
-> 今のところ、遊べるのは本体の画面だけと考えてください。
+> telnet の端末からも遊べます。専用の telnetd（[telnetd-x68k](https://github.com/coneyware/telnetd-x68k)）が必要で、ほかの telnetd では動きません。
 
 ## 必要なもの
 

@@ -2,8 +2,7 @@
 
 X68000 で動かし、本体の画面とキーボードか、telnet の端末（VT100、80 桁 24 行以上）で遊ぶ。
 どちらも同じ ROGUE2.X で、起動した場所を見て自動で決まる。
-telnet で遊ぶには、専用の telnetd（端末ドライバ TST と rexteld）が要る。これはまだ公開していない。
-ほかの telnetd では動かないので、持っていない人が遊べるのは本体の画面だけ。
+telnet で遊ぶには、専用の telnetd が要る（<https://github.com/coneyware/telnetd-x68k>）。ほかの telnetd では動かない。
 
 元は Rogue-clone: Version II（原作 Tim Stoehr）の日本語版。太田純、伊藤康史、FUNABARA Masao、
 Naohiro Aota、鈴木維一郎の各氏が手を入れてきたもの（上流の版は vendor/rogue2/README.md、実機に置く一式では DOC\ORIGIN.TXT）。
